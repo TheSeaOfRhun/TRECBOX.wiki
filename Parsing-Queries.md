@@ -2,7 +2,7 @@
 
 [Query.py](https://github.com/TheSeaOfRhun/TRECBOX/blob/master/Query.py)
 
-The Query class provides an abstraction to read TREC queries into memory. Old [TREC queries](http://trec.nist.gov/data/topics_eng/topics.501-550.txt) have non-standard mark-up. A set of queries in a single text file has no root tag, is enclosed in the `<top>` `</top>` tag, with content within a query without closing tags, and sometimes a a nested `<fac>` `</fac>` tag pair.
+The Query class provides an abstraction to read TREC queries into memory. Old [TREC queries](http://trec.nist.gov/data/topics_eng/topics.501-550.txt) have non-standard mark-up. A set of queries in a single text file has no root tag, is enclosed in the `<top>` & `</top>` tag, with query contents having no closing tags, and sometimes a nested `<fac>` & `</fac>` tag pair.
 
 #### STEPS IN NORMALIZING QUERIES
 
@@ -29,13 +29,13 @@ q = Query(query_file, "TD", query_subset_list, "lucene")
 q.parse()
 ```
 
-producing `q`, a Python `OrderedDict`. The parts of the query, `Title` and `Description`, specified by the parameter `TD`, is concatenated to form a block of text. `q` then looks like this
+producing `q`, a Python `OrderedDict` (the parameters are explained in the next section). The parts of the query, `Title` and `Description`, specified by the parameter `TD`, is concatenated to form a block of text. Other than changing letters to lower case not other processing is applied to the text at this point. `q` then looks like this
 
 ```python
 {301: "why is a raven like a writing-desk? what the mad hatter said"}
 ```
 
-It can then be serialized to a well-formed XML, using
+The Python dict can then be written out as a well-formed XML file using
 
 ```python
 q.write_xml(out_dir, out_file)
@@ -60,7 +60,7 @@ why is a raven like a writing-desk? what the mad hatter said
 
 #### PARSER DETAILS
 
-The entry point is
+The entry point is (`parse()` is defined [on line 18 (https://github.com/TheSeaOfRhun/TRECBOX/blob/master/Query.py#L18))
 
 ```python
 q.parse()
@@ -72,7 +72,7 @@ which calls
 __hack_n_hew()
 ```
 
-where
+(defined [on line 90](https://github.com/TheSeaOfRhun/TRECBOX/blob/master/Query.py#L90)) where
 
 ```python
 for c int txt:
@@ -99,4 +99,4 @@ going over each query and building a `OrderedDict` `q` out of it. The choice of 
 ```python
 __wipe_punctuations(soup)
 ```
-removes punctuations for Lucene. Then the dict may be written out to disk using `write_xml(self, o_dir, oqf)` or `write_plaintext(self, o_dir, oqf)`.
+removes punctuations for Lucene. Then `write_xml(self, o_dir, oqf)` or `write_plaintext(self, o_dir, oqf)` may be used to write out the dict to disk.
