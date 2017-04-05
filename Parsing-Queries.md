@@ -2,7 +2,7 @@
 
 [Query.py](https://github.com/TheSeaOfRhun/TRECBOX/blob/master/Query.py)
 
-The Query class provides an abstraction to read TREC queries into memory. Old [TREC queries](http://trec.nist.gov/data/topics_eng/topics.501-550.txt) have non-standard mark-up. A set of queries in a single text file has no root tag, is enclosed in the `<top>` & `</top>` tag, with query contents having no closing tags, and sometimes a nested `<fac>` & `</fac>` tag pair.
+The Query class provides an abstraction to read TREC queries into memory. Old [TREC queries](http://trec.nist.gov/data/topics_eng/topics.501-550.txt) have non-standard mark-up. A set of queries in a single text file has no root tag, is enclosed in the `<top>`, `</top>` tag, with query contents having no closing tags, and sometimes a nested `<fac>`, `</fac>` tag pair.
 
 #### STEPS IN NORMALIZING QUERIES
 
@@ -60,7 +60,7 @@ why is a raven like a writing-desk? what the mad hatter said
 
 #### PARSER DETAILS
 
-The entry point is (`parse()` is defined [on line 18 (https://github.com/TheSeaOfRhun/TRECBOX/blob/master/Query.py#L18))
+The entry point is
 
 ```python
 q.parse()
@@ -72,7 +72,7 @@ which calls
 __hack_n_hew()
 ```
 
-(defined [on line 90](https://github.com/TheSeaOfRhun/TRECBOX/blob/master/Query.py#L90)) where
+where
 
 ```python
 for c int txt:
@@ -80,7 +80,7 @@ for c int txt:
 
 goes through the input text `txt`, a character `c` at a time, building a well-formed XML in a string `c_`. While reading the characters, `__hack_n_hew()` pushes opening tags onto a stack and pops the stack when a closing tag is found. If the stack top holds a opening tag `<x>` at the time when a incoming tag is also an opening tag `<y>`, it creates a closing tag `</x>` to complete the pair for the one at the stack top, pops the stack, encloses the accumulated text within `<x>` and `</x>`, concatenates the block to `c_`, and then pushes `<y>` onto the stack. In this way, the input stream is fixed so that the output stored in `c_` is correct XML.
 
-On [line 119](https://github.com/TheSeaOfRhun/TRECBOX/blob/master/Query.py#L119), the algorithm is described in more detail in a block of comment.
+`parse()` is defined on [line 18](https://github.com/TheSeaOfRhun/TRECBOX/blob/master/Query.py#L18) and `__hack_n_hew()` on [line 90](https://github.com/TheSeaOfRhun/TRECBOX/blob/master/Query.py#L90). On [line 119](https://github.com/TheSeaOfRhun/TRECBOX/blob/master/Query.py#L119), the algorithm is described in more detail in a block of comment.
 
 Finally, a call to the `BeautifulSoup` constructor, builds a XML within a pair of root tags `<trick>` and `</trick>`,
 
