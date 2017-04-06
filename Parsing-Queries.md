@@ -199,7 +199,7 @@ going over each query and building a `OrderedDict` `q` out of it. The choice of 
         for i in soup.find_all(True):
             if i.string:
                 # the regex is identical to the value of Python's
-                # string.punctiation constant
+                # string.punctuation constant
                 i.string = re.sub("[!\"#$%&\'()*+,-./:;<=>?@[\\]^_`{|}~]", " ", i.string)
         return soup
 ```
