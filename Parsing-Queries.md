@@ -29,7 +29,7 @@ q = Query(query_file, "TD", query_subset_list, "lucene")
 q.parse()
 ```
 
-returning `q`, a Python `OrderedDict`. The parts of the query, `Title` and `Description`, specified by the parameter `TD`, is concatenated to form a block of text. `query_subset_list` is a Python list containing the query IDs to include, in case all the queries in `query_file` is not needed. The last parameter `lucene` is a switch to enable some more processing steps to make the output usable by some search engine, like Lucene. Changing letters to lower case is the only other processing done at this point. `q` then looks like this
+returning `q`, a Python `OrderedDict`. The parts of the query, `<title>` and `<desc>` (description), specified by the parameter `TD`, is concatenated to form a block of text. `query_subset_list` is a Python list containing the query IDs to include, in case all the queries in `query_file` is not needed. The last parameter `lucene` is a switch to enable some more processing steps to make the output usable by some search engine, like Lucene. Changing letters to lower case is the only other processing done at this point. `q` then looks like this
 
 ```python
 {301: "why is a raven like a writing-desk? what the mad hatter said"}
@@ -40,8 +40,7 @@ The Python dict can then be written out as a well-formed XML file using
 ```python
 def write_xml(self, o_dir, oqf):
         
-        # Build the query XML, that we want to feed terrier, and write
-        # it out to disk.
+        # Build the query XML, and write it out to disk.
 
         soup = BeautifulSoup("<trick></trick>", "xml")
 
@@ -124,6 +123,43 @@ def __hack_n_hew(self):
                 s += c
                 in_tag = False
 
+                # This block of code makes __hack_n_hew()
+                # idempotent. Old TREC SGML topic files (that have no
+                # closing tags) will be corrected , and well formed
+                # TREC XML topic files will pass through unchanged,
+                # ready for consumption by an XML parser.
+                #
+                # algorithm:
+                #
+                # Push the first (opening) tag to a stack and then
+                # branch depending on what type of tag arrives next
+                # from the input stream and what tag is at the top of
+                # the stack. Only opening tags are pushed. So at any
+                # instant the stack contains opening tags, or is empty
+                # if </top> has been read. Here are the situations to
+                # handle, depending on the incoming tag:
+                #
+                # a) opening tag
+                # If it is <top> then push. If not then check the
+                # top. If the top is also some other opening tag, the
+                # incoming tag is sent to the output stream with the
+                # closing of the top as a prefix and then pop.
+                #
+                # b) closing tag
+                # i) If the top is its corresponing opening, then pop.
+                # ii) If the top holds an opening tag, then the
+                # incoming tag is sent to the stream prefixed with the
+                # closing of the top, and then pop.
+                #
+                # NOTE: BAD HACK! The old TREC topic files (1-150)
+                # have a <fac></fac> nesting inside <top></top>. I
+                # close <fac> immediately with a </fac>, close all
+                # tags inside <fac> as usual, and throw away
+                # </fac>. This potentially breaks the original
+                # structure, leading to a useless <fac></fac> item but
+                # solves my problem for the time being because I never
+                # make use of the contents of <fac>.
+
                 if s == "<top>":
                     stack.append(s)
                 elif s == "</fac>":
@@ -173,14 +209,14 @@ def __hack_n_hew(self):
 where
 
 ```python
-       for c in txt:
+for c in txt:
 ```
 
-goes through the input text `txt`, a character `c` at a time, building a well-formed XML in a string `c_`. While reading the characters, `__hack_n_hew()` pushes opening tags onto a stack and pops the stack when a closing tag is found. If the stack top holds a opening tag `<x>` at the time when a incoming tag is also an opening tag `<y>`, it creates a closing tag `</x>` to complete the pair for the one at the stack top, pops the stack, encloses the accumulated text within `<x>` and `</x>`, concatenates the block to `c_`, and then pushes `<y>` onto the stack. In this way, the input stream is fixed so that the output stored in `c_` is correct XML.
+goes through the input text `txt`, a character `c` at a time, building a well-formed XML in a string `c_`. While reading the characters, `__hack_n_hew()` pushes opening tags onto a stack and pops the stack when a closing tag is found. If the stack top holds a opening tag `<x>` at the time when a incoming tag is also an opening tag `<y>`, it creates a closing tag `</x>` to complete the pair for the one at the stack top, pops the stack, encloses the accumulated text within `<x>` and `</x>`, concatenates the block to `c_`, and then pushes `<y>` onto the stack. In this way, the input stream is fixed so that the output stored in `c_` is correct XML. (The comment block on [line 119](https://github.com/TheSeaOfRhun/TRECBOX/blob/master/Query.py#L119), explains the algorithm in detail.)
 
-`parse()` is defined on [line 18](https://github.com/TheSeaOfRhun/TRECBOX/blob/master/Query.py#L18) and `__hack_n_hew()` on [line 90](https://github.com/TheSeaOfRhun/TRECBOX/blob/master/Query.py#L90). On [line 119](https://github.com/TheSeaOfRhun/TRECBOX/blob/master/Query.py#L119), the algorithm is described in more detail in a block of comment.
+`parse()` is defined on [line 18](https://github.com/TheSeaOfRhun/TRECBOX/blob/master/Query.py#L18) and `__hack_n_hew()` on [line 90](https://github.com/TheSeaOfRhun/TRECBOX/blob/master/Query.py#L90).
 
-Finally, a call to the `BeautifulSoup` constructor, builds a XML within a pair of root tags `<trick>` and `</trick>`,
+Towards the end, a call to the `BeautifulSoup` constructor, builds a XML within a pair of root tags `<trick>` and `</trick>`,
 
 ```python
 soup = BeautifulSoup("<trick>" + c_ + "</trick>", "xml")
@@ -195,7 +231,7 @@ for top in soup.find_all("top"):
 going over each query and building a `OrderedDict` `q` out of it. The choice of an `OrderedDict` was made to keep the queries ordered by query IDs found in the `<num>` tag so that it is not necessary to sort the output when writing them to a file. The text can then be modified slightly to meet the input needs of search engines. As for example
 
 ```python
-    def __wipe_punctuations(self, soup):
+def __wipe_punctuations(self, soup):
         for i in soup.find_all(True):
             if i.string:
                 # the regex is identical to the value of Python's
