@@ -29,7 +29,7 @@ q = Query(query_file, "TD", query_subset_list, "lucene")
 q.parse()
 ```
 
-returning `q`, a Python `OrderedDict`. The parts of the query, `Title` and `Description`, specified by the parameter `TD`, is concatenated to form a block of text. `query_subset_list` is a Python list containing the query IDs to include, in case all the queries in `query_file` is not needed. The last parameter `lucene` is a switch to enable some more processing steps to make the output usable by some search engine, like Lucene. Changing letters to lower case is the only ther processing done at this point. `q` then looks like this
+returning `q`, a Python `OrderedDict`. The parts of the query, `Title` and `Description`, specified by the parameter `TD`, is concatenated to form a block of text. `query_subset_list` is a Python list containing the query IDs to include, in case all the queries in `query_file` is not needed. The last parameter `lucene` is a switch to enable some more processing steps to make the output usable by some search engine, like Lucene. Changing letters to lower case is the only other processing done at this point. `q` then looks like this
 
 ```python
 {301: "why is a raven like a writing-desk? what the mad hatter said"}
