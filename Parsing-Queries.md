@@ -1,9 +1,6 @@
-##### CODE
+The Query class provides an abstraction to read TREC queries into memory. [Old TREC queries](http://trec.nist.gov/data/topics_eng/topics.501-550.txt) have non-standard mark-up. A set of queries in a single text file has no root tag, is enclosed in the `<top>`, `</top>` tag, with query contents having no closing tags, and sometimes a nested `<fac>`, `</fac>` tags.
 
-[Query.py](https://github.com/TheSeaOfRhun/TRECBOX/blob/master/Query.py)
-
-The Query class provides an abstraction to read TREC queries into memory. Old [TREC queries](http://trec.nist.gov/data/topics_eng/topics.501-550.txt) have non-standard mark-up. A set of queries in a single text file has no root tag, is enclosed in the `<top>`, `</top>` tag, with query contents having no closing tags, and sometimes a nested `<fac>`, `</fac>` tag pair.
-
+***
 #### STEPS IN NORMALIZING QUERIES
 
 If this is the input to the `parse()` method of the `Query` class:
@@ -13,9 +10,9 @@ If this is the input to the `parse()` method of the `Query` class:
 <num> Number: 003 
 <title> Why is a raven like a writing-desk?
 <desc> Description: 
-What the Mad Hatter said.
+ What the Mad Hatter said.
 <narr> Narrative:
-An excerpt from the book Alice in Wonderland by Lewis Carroll.
+ An excerpt from the book Alice in Wonderland by Lewis Carroll.
 </top>
 ```
 
@@ -35,54 +32,18 @@ returning `q`, a Python `OrderedDict`. The parts of the query, `<title>` and `<d
 {301: "why is a raven like a writing-desk? what the mad hatter said"}
 ```
 
-The Python dict can then be written out as a well-formed XML file using
-
-```python
-def write_xml(self, o_dir, oqf):
-        
-        # Build the query XML, and write it out to disk.
-
-        soup = BeautifulSoup("<trick></trick>", "xml")
-
-        # float n query tags in the soup
-
-        for num in self.q:
-            T_top = soup.new_tag("TOP")
-            T_num = soup.new_tag("NUM")
-            T_num.string = str(num)
-            T_text = soup.new_tag("TEXT")
-            T_text.string = self.q[num]
-            T_top.append(T_num)
-            T_top.append(T_text)
-            soup.trick.append(T_top)
-            
-        # Drop the XML declaration, remove <trick>, write it out.
-
-        o_file = os.path.join(o_dir, oqf)
-        with open(o_file, "w") as f:
-            f.write("\n".join(soup.prettify().split("\n")[2:-1]))
-
-        self.oqf = o_file
-        return self.oqf
-```
-
-which uses `BeautifulSoup` to build a in-memory XML representation and calls
-
-```python
-f.write(soup.prettify())
-```
-
-to write it to a file. The dict `key` is placed in a `<NUM>` tag and the `value` in a `<TEXT>` tag. The search engines that consume these queries is configured to read this XML and not worry about picking the query-parts.
+Using [BeautifulSoup](https://www.crummy.com/software/BeautifulSoup/) to build a in-memory XML representation the dict is written to a file. The dict `key` is placed in a `<NUM>` tag and the `value` in a `<TEXT>` tag. The search engines can then consume the well-formed XML queries and not worry about parsing or picking the query-parts.
 
 ```xml
 <TOP>
 <NUM>301</NUM>
 <TEXT>
-why is a raven like a writing-desk? what the mad hatter said
+ why is a raven like a writing-desk? what the mad hatter said
 </TEXT>
 <TOP>
 ```
 
+***
 #### PARSER DETAILS
 
 The entry point is
@@ -92,6 +53,15 @@ q.parse()
 ```
 
 which calls 
+
+```python
+__hack_n_hew()
+```
+
+***
+##### CODE
+
+[Query.py](https://github.com/TheSeaOfRhun/TRECBOX/blob/master/Query.py)
 
 ```python
 def __hack_n_hew(self):
@@ -239,4 +209,35 @@ def __wipe_punctuations(self, soup):
                 i.string = re.sub("[!\"#$%&\'()*+,-./:;<=>?@[\\]^_`{|}~]", " ", i.string)
         return soup
 ```
-removes punctuations for Lucene. Then `write_xml(self, o_dir, oqf)` or `write_plaintext(self, o_dir, oqf)` may be used to write out the dict to disk.
+removes punctuations for Lucene.
+
+Then the Python dict may be written out as a well-formed XML using `write_xml(self, o_dir, oqf)`
+
+```python
+def write_xml(self, o_dir, oqf):
+        
+        # Build the query XML, and write it out to disk.
+
+        soup = BeautifulSoup("<trick></trick>", "xml")
+
+        # float n query tags in the soup
+
+        for num in self.q:
+            T_top = soup.new_tag("TOP")
+            T_num = soup.new_tag("NUM")
+            T_num.string = str(num)
+            T_text = soup.new_tag("TEXT")
+            T_text.string = self.q[num]
+            T_top.append(T_num)
+            T_top.append(T_text)
+            soup.trick.append(T_top)
+            
+        # Drop the XML declaration, remove <trick>, write it out.
+
+        o_file = os.path.join(o_dir, oqf)
+        with open(o_file, "w") as f:
+            f.write("\n".join(soup.prettify().split("\n")[2:-1]))
+
+        self.oqf = o_file
+        return self.oqf
+```
