@@ -38,7 +38,33 @@ returning `q`, a Python `OrderedDict`. The parts of the query, `Title` and `Desc
 The Python dict can then be written out as a well-formed XML file using
 
 ```python
-q.write_xml(out_dir, out_file)
+def write_xml(self, o_dir, oqf):
+        
+        # Build the query XML, that we want to feed terrier, and write
+        # it out to disk.
+
+        soup = BeautifulSoup("<trick></trick>", "xml")
+
+        # float n query tags in the soup
+
+        for num in self.q:
+            T_top = soup.new_tag("TOP")
+            T_num = soup.new_tag("NUM")
+            T_num.string = str(num)
+            T_text = soup.new_tag("TEXT")
+            T_text.string = self.q[num]
+            T_top.append(T_num)
+            T_top.append(T_text)
+            soup.trick.append(T_top)
+            
+        # Drop the XML declaration, remove <trick>, write it out.
+
+        o_file = os.path.join(o_dir, oqf)
+        with open(o_file, "w") as f:
+            f.write("\n".join(soup.prettify().split("\n")[2:-1]))
+
+        self.oqf = o_file
+        return self.oqf
 ```
 
 which uses `BeautifulSoup` to build a in-memory XML representation and calls
@@ -69,13 +95,85 @@ q.parse()
 which calls 
 
 ```python
-__hack_n_hew()
+def __hack_n_hew(self):
+
+        # sanitize old TREC topics for a system's consumption: add
+        # closing tags and return a bowl of soup
+
+        with open(self.iqf, "r") as f_:
+            txt = f_.read()
+            
+        in_tag = False
+        s = ""
+        c_ = ""
+
+        stack = []
+        stack1 = []
+        
+        for c in txt:
+            if c == "\n" or c == "\r" or c == "\t":
+                c = " "
+            elif c == "<":
+                stack1.append(c)
+                in_tag = True
+            elif c == ">":
+                if not stack1:
+                    continue
+                else:
+                    stack1.pop()
+                s += c
+                in_tag = False
+
+                if s == "<top>":
+                    stack.append(s)
+                elif s == "</fac>":
+                    s = ""
+                    continue
+                elif self.__is_opening(s):
+                    top = stack.pop()
+                    if top == "<top>":
+                        stack.append(top)
+                        stack.append(s)
+                    else:
+                        stack.append(s)
+                        s = self.__closing_of(top) + s
+                elif self.__is_closing(s):
+                    top = stack.pop()
+                    if top != self.__opening_of(s):
+                        s = self.__closing_of(top) + s
+                        stack.pop()
+
+                c_ += s
+                s = ""
+                continue
+
+            if(in_tag):
+                s += c
+            else:
+                c_ += c
+    
+        soup = BeautifulSoup("<trick>" + c_ + "</trick>", "xml")
+
+        for num in soup.find_all("num"):
+            num.string = num.string.lstrip().rstrip()
+            num.string = re.sub(r'^Number:[ ]*', "", num.string)
+        for title in soup.find_all("title"):
+            title.string = title.string.lstrip().rstrip()
+            title.string = re.sub(r'^Topic:[ ]*', "", title.string)
+        for desc in soup.find_all("desc"):
+            desc.string = desc.string.lstrip().rstrip()
+            desc.string = re.sub(r'^Description:[ ]*', "", desc.string)
+        for narr in soup.find_all("narr"):
+            narr.string = narr.string.lstrip().rstrip()
+            narr.string = re.sub(r'^Narrative:', "", narr.string)
+
+        return soup
 ```
 
 where
 
 ```python
-for c int txt:
+       for c in txt:
 ```
 
 goes through the input text `txt`, a character `c` at a time, building a well-formed XML in a string `c_`. While reading the characters, `__hack_n_hew()` pushes opening tags onto a stack and pops the stack when a closing tag is found. If the stack top holds a opening tag `<x>` at the time when a incoming tag is also an opening tag `<y>`, it creates a closing tag `</x>` to complete the pair for the one at the stack top, pops the stack, encloses the accumulated text within `<x>` and `</x>`, concatenates the block to `c_`, and then pushes `<y>` onto the stack. In this way, the input stream is fixed so that the output stored in `c_` is correct XML.
@@ -94,9 +192,15 @@ which converts `c_` into a navigable XML representation in memory, and then, aft
 for top in soup.find_all("top"):
 ```
 
-going over each query and building a `OrderedDict` `q` out of it. The choice of an `OrderedDict` was made to keep the queries ordered by query IDs found in the `<num>` tag. The text can then be modified slightly to meet the input needs of search engines. As for example
+going over each query and building a `OrderedDict` `q` out of it. The choice of an `OrderedDict` was made to keep the queries ordered by query IDs found in the `<num>` tag so that it is not necessary to sort the output when writing them to a file. The text can then be modified slightly to meet the input needs of search engines. As for example
 
 ```python
-__wipe_punctuations(soup)
+    def __wipe_punctuations(self, soup):
+        for i in soup.find_all(True):
+            if i.string:
+                # the regex is identical to the value of Python's
+                # string.punctiation constant
+                i.string = re.sub("[!\"#$%&\'()*+,-./:;<=>?@[\\]^_`{|}~]", " ", i.string)
+        return soup
 ```
 removes punctuations for Lucene. Then `write_xml(self, o_dir, oqf)` or `write_plaintext(self, o_dir, oqf)` may be used to write out the dict to disk.
