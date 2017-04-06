@@ -1,4 +1,4 @@
-The Query class provides an abstraction to read TREC queries into memory. [Old TREC queries](http://trec.nist.gov/data/topics_eng/topics.501-550.txt) have non-standard mark-up. A set of queries in a single text file has no root tag, is enclosed in the `<top>`, `</top>` tag, with query contents having no closing tags, and sometimes a nested `<fac>`, `</fac>` tags.
+The Query class provides an abstraction to read TREC queries into memory. [Old TREC queries](http://trec.nist.gov/data/topics_eng/topics.501-550.txt) have non-standard mark-up. A set of queries in a single text file has no root tag, is enclosed in the `<top>`, `</top>` tag, with query contents having no closing tags, and sometimes the nested `<fac>`, `</fac>` tags.
 
 ***
 #### STEPS IN NORMALIZING QUERIES
@@ -29,14 +29,14 @@ q.parse()
 returning `q`, a Python `OrderedDict`. The parts of the query, `<title>` and `<desc>` (description), specified by the parameter `TD`, is concatenated to form a block of text. `query_subset_list` is a Python list containing the query IDs to include, in case all the queries in `query_file` is not needed. The last parameter `lucene` is a switch to enable some more processing steps to make the output usable by some search engine, like Lucene. Changing letters to lower case is the only other processing done at this point. `q` then looks like this
 
 ```python
-{301: "why is a raven like a writing-desk? what the mad hatter said"}
+{3: "why is a raven like a writing-desk? what the mad hatter said"}
 ```
 
 Using [BeautifulSoup](https://www.crummy.com/software/BeautifulSoup/) to build a in-memory XML representation the dict is written to a file. The dict `key` is placed in a `<NUM>` tag and the `value` in a `<TEXT>` tag. The search engines can then consume the well-formed XML queries and not worry about parsing or picking the query-parts.
 
 ```xml
 <TOP>
-<NUM>301</NUM>
+<NUM>3</NUM>
 <TEXT>
  why is a raven like a writing-desk? what the mad hatter said
 </TEXT>
@@ -209,7 +209,7 @@ def __wipe_punctuations(self, soup):
                 i.string = re.sub("[!\"#$%&\'()*+,-./:;<=>?@[\\]^_`{|}~]", " ", i.string)
         return soup
 ```
-removes punctuations for Lucene.
+removes punctuations for Lucene's consumption.
 
 Then the Python dict may be written out as a well-formed XML using `write_xml(self, o_dir, oqf)`
 
